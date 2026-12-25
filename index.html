@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Directory Manager (CRUD)</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --success: #059669;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin: 0;
+    }
+
+    .subtitle {
+      font-size: 0.875rem;
+      color: var(--muted);
+      margin: 2px 0 0;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      margin-bottom: 20px;
+    }
+
+    .card h2 {
+      font-size: 1.1rem;
+      margin: 0 0 16px;
+    }
+
+    .setup-banner {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .setup-banner.visible {
+      display: block;
+    }
+
+    .setup-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .setup-row input {
+      flex: 1 1 220px;
+      min-width: 0;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .required {
+      color: var(--danger);
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 0.92rem;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    select:disabled {
+      background: #f3f4f6;
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 64px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: 7px;
+      padding: 9px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #e5e7eb;
+      color: var(--text);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #d1d5db;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: var(--danger-hover);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.8rem;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .search-box {
+      max-width: 340px;
+      width: 100%;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: #f9fafb;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    tr:hover td {
+      background: #f9fafb;
+    }
+
+    .row-actions {
+      display: flex;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      padding: 28px 12px;
+    }
+
+    .status {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--text);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 100;
+    }
+
+    .status.show {
+      opacity: 1;
+    }
+
+    .status.error {
+      background: var(--danger);
+    }
+
+    .status.success {
+      background: var(--success);
+    }
+
+    .filters-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .filters-row .search-box {
+      flex: 2;
+      min-width: 210px;
+      max-width: none;
+    }
+
+    .filters-row select {
+      flex: 1;
+      min-width: 150px;
+    }
+
+    .export-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .print-meta {
+      display: none;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 14px 12px 36px;
+      }
+
+      h1 {
+        font-size: 1.25rem;
+      }
+
+      .card {
+        padding: 14px;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      input,
+      select,
+      textarea {
+        font-size: 16px;
+        min-height: 44px;
+      }
+
+      .actions button,
+      .export-actions button {
+        flex: 1;
+        min-height: 42px;
+      }
+
+      .toolbar {
+        align-items: stretch;
+      }
+
+      .export-actions {
+        width: 100%;
+      }
+
+      .filters-row .search-box,
+      .filters-row select {
+        flex: 1 1 100%;
+        min-width: 0;
+      }
+
+      /* Card layout for table rows on mobile */
+      .table-wrap {
+        overflow-x: visible;
+      }
+
+      table thead {
+        display: none;
+      }
+
+      table,
+      table tbody,
+      table tr,
+      table td {
+        display: block;
+        width: 100%;
+      }
+
+      table tr {
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 10px 12px;
+        margin-bottom: 10px;
+        background: #fff;
+      }
+
+      table td {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 6px 0;
+        border-bottom: 1px solid #f3f4f6;
+        text-align: right;
+        word-break: break-word;
+      }
+
+      table td:last-child {
+        border-bottom: none;
+        padding-top: 10px;
+        justify-content: flex-end;
+      }
+
+      table td::before {
+        content: attr(data-label);
+        font-weight: 600;
+        color: var(--muted);
+        text-align: left;
+        flex-shrink: 0;
+      }
+
+      table td.empty-state {
+        display: block;
+        text-align: center;
+        border-bottom: none;
+      }
+
+      table td.empty-state::before {
+        content: none;
+      }
+
+      .row-actions {
+        width: 100%;
+      }
+
+      .row-actions button {
+        flex: 1;
+        min-height: 38px;
+      }
+
+      .status {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        text-align: center;
+      }
+    }
+
+    @media print {
+      body {
+        background: #fff;
+      }
+
+      .container {
+        max-width: 100%;
+        padding: 0;
+      }
+
+      header,
+      .setup-banner,
+      .form-card,
+      .filters-row,
+      .export-actions,
+      .status,
+      th:last-child,
+      td:last-child {
+        display: none !important;
+      }
+
+      .card {
+        border: none;
+        box-shadow: none;
+        padding: 0;
+      }
+
+      .print-meta {
+        display: block;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Directory Manager</h1>
+        <p class="subtitle">Powered by Google Sheets &amp; Apps Script</p>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button type="button" class="btn-secondary btn-sm" id="btnRefresh">Refresh Data</button>
+        <button type="button" class="btn-secondary btn-sm" id="btnConfig">API URL</button>
+      </div>
+    </header>
+
+    <!-- Shown when SCRIPT_URL is not yet configured -->
+    <div class="setup-banner" id="setupBanner">
+      <strong>Connect your Google Apps Script Web App URL</strong>
+      <div class="subtitle">Paste your deployed Apps Script URL below (or hardcode <code>SCRIPT_URL</code> inside <code>index.html</code> before publishing to GitHub Pages).</div>
+      <div class="setup-row">
+        <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+        <button type="button" class="btn-primary" id="btnSaveUrl">Save &amp; Connect</button>
+      </div>
+    </div>
+
+    <!-- Add / Edit Form -->
+    <section class="card form-card">
+      <h2 id="formTitle">Enter New Record</h2>
+      <form id="recordForm">
+        <input type="hidden" id="recordId" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="name">Name <span class="required">*</span></label>
+            <input type="text" id="name" required placeholder="Full name" />
+          </div>
+
+          <div class="form-group">
+            <label for="contactNo">Contact No</label>
+            <input type="tel" id="contactNo" placeholder="e.g. 9876543210" />
+          </div>
+
+          <div class="form-group">
+            <label for="city">City <span class="required">*</span></label>
+            <select id="city" required>
+              <option value="">-- Select City --</option>
+              <option value="__ADD_NEW__">+ Add New City...</option>
+            </select>
+            <input
+              type="text"
+              id="newCityInput"
+              placeholder="Enter new city name"
+              style="display: none; margin-top: 6px;"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="area">Area <span class="required">*</span></label>
+            <select id="area" required>
+              <option value="">-- Select Area --</option>
+              <option value="__ADD_NEW__">+ Add New Area...</option>
+            </select>
+            <input
+              type="text"
+              id="newAreaInput"
+              placeholder="Enter new area name"
+              style="display: none; margin-top: 6px;"
+            />
+          </div>
+
+          <div class="form-group full">
+            <label for="remarks">Remarks</label>
+            <textarea id="remarks" placeholder="Additional notes..."></textarea>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn-primary" id="btnSubmit">Save Record</button>
+          <button type="button" class="btn-secondary" id="btnCancel" style="display: none;">Cancel Edit</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Records Table -->
+    <section class="card">
+      <div class="toolbar">
+        <h2 style="margin: 0;">Saved Records (<span id="recordCount">0</span>)</h2>
+        <div class="export-actions">
+          <button type="button" class="btn-secondary btn-sm" id="btnExportExcel">Download Excel</button>
+          <button type="button" class="btn-secondary btn-sm" id="btnExportPdf">Download PDF</button>
+        </div>
+      </div>
+      <div class="filters-row">
+        <input type="search" id="searchInput" class="search-box" placeholder="Search name, contact, city, area, remarks..." />
+        <select id="filterCity" aria-label="Filter by City">
+          <option value="">All Cities</option>
+        </select>
+        <select id="filterArea" aria-label="Filter by Area">
+          <option value="">All Areas</option>
+        </select>
+      </div>
+      <div class="print-meta" id="printMeta"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Contact No</th>
+              <th>City</th>
+              <th>Area</th>
+              <th>Remarks</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="recordsBody">
+            <tr>
+              <td colspan="6" class="empty-state">Loading records...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="status" id="statusToast"></div>
+
+  <script>
+    // Replace this with your deployed Google Apps Script Web App URL before hosting on GitHub Pages.
+    const DEFAULT_SCRIPT_URL = '';
+    const STORAGE_KEY = 'gas_crud_script_url';
+    const ADD_NEW_OPTION = '__ADD_NEW__';
+
+    let records = [];
+    let cities = [];
+
+    const els = {
+      setupBanner: document.getElementById('setupBanner'),
+      scriptUrlInput: document.getElementById('scriptUrlInput'),
+      btnSaveUrl: document.getElementById('btnSaveUrl'),
+      btnConfig: document.getElementById('btnConfig'),
+      btnRefresh: document.getElementById('btnRefresh'),
+      formTitle: document.getElementById('formTitle'),
+      recordForm: document.getElementById('recordForm'),
+      recordId: document.getElementById('recordId'),
+      name: document.getElementById('name'),
+      contactNo: document.getElementById('contactNo'),
+      city: document.getElementById('city'),
+      newCityInput: document.getElementById('newCityInput'),
+      area: document.getElementById('area'),
+      newAreaInput: document.getElementById('newAreaInput'),
+      remarks: document.getElementById('remarks'),
+      btnSubmit: document.getElementById('btnSubmit'),
+      btnCancel: document.getElementById('btnCancel'),
+      searchInput: document.getElementById('searchInput'),
+      filterCity: document.getElementById('filterCity'),
+      filterArea: document.getElementById('filterArea'),
+      btnExportExcel: document.getElementById('btnExportExcel'),
+      btnExportPdf: document.getElementById('btnExportPdf'),
+      printMeta: document.getElementById('printMeta'),
+      recordsBody: document.getElementById('recordsBody'),
+      recordCount: document.getElementById('recordCount'),
+      statusToast: document.getElementById('statusToast')
+    };
+
+    function getScriptUrl() {
+      return DEFAULT_SCRIPT_URL || localStorage.getItem(STORAGE_KEY) || '';
+    }
+
+    function showToast(msg, type = '') {
+      els.statusToast.textContent = msg;
+      els.statusToast.className = 'status show ' + type;
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        els.statusToast.className = 'status';
+      }, 3200);
+    }
+
+    function dedupeSorted(items) {
+      const map = new Map();
+      items.forEach((raw) => {
+        const clean = String(raw || '').trim();
+        if (!clean) return;
+        const key = clean.toLowerCase();
+        if (!map.has(key)) {
+          map.set(key, clean);
+        }
+      });
+      return Array.from(map.values()).sort((a, b) => a.localeCompare(b));
+    }
+
+    function getAvailableCities() {
+      // Include both seeded Locations and any cities already used in saved records
+      return dedupeSorted([...cities, ...records.map((r) => r.city)]);
+    }
+
+    function getAvailableAreas() {
+      return dedupeSorted(records.map((r) => r.area));
+    }
+
+    function toggleCustomInput(inputEl, show) {
+      inputEl.style.display = show ? 'block' : 'none';
+      inputEl.required = show;
+      inputEl.value = '';
+      if (show) {
+        inputEl.focus();
+      }
+    }
+
+    function populateSelectWithAddNew(selectEl, inputEl, items, placeholder, addNewLabel, selectedValue = '') {
+      selectEl.innerHTML = `<option value="">${placeholder}</option>`;
+
+      items.forEach((item) => {
+        const opt = document.createElement('option');
+        opt.value = item;
+        opt.textContent = item;
+        selectEl.appendChild(opt);
+      });
+
+      const addOpt = document.createElement('option');
+      addOpt.value = ADD_NEW_OPTION;
+      addOpt.textContent = addNewLabel;
+      selectEl.appendChild(addOpt);
+
+      if (selectedValue) {
+        const match = items.find((item) => item.toLowerCase() === selectedValue.trim().toLowerCase());
+        selectEl.value = match || '';
+      }
+      toggleCustomInput(inputEl, false);
+    }
+
+    function populateCities(selectedCity = '') {
+      populateSelectWithAddNew(
+        els.city,
+        els.newCityInput,
+        getAvailableCities(),
+        '-- Select City --',
+        '+ Add New City...',
+        selectedCity
+      );
+    }
+
+    function populateAreas(selectedArea = '') {
+      populateSelectWithAddNew(
+        els.area,
+        els.newAreaInput,
+        getAvailableAreas(),
+        '-- Select Area --',
+        '+ Add New Area...',
+        selectedArea
+      );
+    }
+
+    async function loadInitialData() {
+      const url = getScriptUrl();
+      if (!url) {
+        els.setupBanner.classList.add('visible');
+        els.recordsBody.innerHTML =
+          '<tr><td colspan="6" class="empty-state">Connect your Google Apps Script URL above to load data.</td></tr>';
+        return;
+      }
+
+      els.setupBanner.classList.remove('visible');
+      els.recordsBody.innerHTML =
+        '<tr><td colspan="6" class="empty-state">Loading records &amp; cities...</td></tr>';
+
+      try {
+        const res = await fetch(url + '?action=init');
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Failed to load data');
+
+        cities = data.locations || [];
+        records = data.records || [];
+
+        populateCities();
+        populateAreas();
+        populateFilterOptions();
+        renderTable();
+      } catch (err) {
+        showToast('Error: ' + err.message, 'error');
+        els.recordsBody.innerHTML =
+          '<tr><td colspan="6" class="empty-state">Failed to load data. Check your Apps Script URL &amp; deployment permissions.</td></tr>';
+      }
+    }
+
+    async function postAction(payload) {
+      const url = getScriptUrl();
+      if (!url) throw new Error('Apps Script URL is not configured.');
+
+      // Sent as text/plain to avoid CORS preflight with Google Apps Script
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'Request failed');
+      return data;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function populateFilterOptions() {
+      const prevCity = els.filterCity.value;
+      const prevArea = els.filterArea.value;
+
+      const recordCities = dedupeSorted(records.map((r) => r.city));
+      els.filterCity.innerHTML = '<option value="">All Cities</option>';
+      recordCities.forEach((c) => {
+        const opt = document.createElement('option');
+        opt.value = c;
+        opt.textContent = c;
+        els.filterCity.appendChild(opt);
+      });
+      if (prevCity && recordCities.some((c) => c.toLowerCase() === prevCity.toLowerCase())) {
+        els.filterCity.value = recordCities.find((c) => c.toLowerCase() === prevCity.toLowerCase());
+      } else {
+        els.filterCity.value = '';
+      }
+
+      populateFilterAreas(els.filterCity.value, prevArea);
+    }
+
+    function populateFilterAreas(cityFilter = '', selectedArea = '') {
+      const matching = cityFilter
+        ? records.filter(
+            (r) => String(r.city || '').trim().toLowerCase() === cityFilter.trim().toLowerCase()
+          )
+        : records;
+      const recordAreas = dedupeSorted(matching.map((r) => r.area));
+
+      els.filterArea.innerHTML = '<option value="">All Areas</option>';
+      recordAreas.forEach((a) => {
+        const opt = document.createElement('option');
+        opt.value = a;
+        opt.textContent = a;
+        els.filterArea.appendChild(opt);
+      });
+
+      if (selectedArea && recordAreas.some((a) => a.toLowerCase() === selectedArea.toLowerCase())) {
+        els.filterArea.value = recordAreas.find((a) => a.toLowerCase() === selectedArea.toLowerCase());
+      } else {
+        els.filterArea.value = '';
+      }
+    }
+
+    function getFilteredRecords() {
+      const q = els.searchInput.value.trim().toLowerCase();
+      const cityFilter = els.filterCity.value.trim().toLowerCase();
+      const areaFilter = els.filterArea.value.trim().toLowerCase();
+
+      return records.filter((r) => {
+        if (cityFilter && String(r.city || '').trim().toLowerCase() !== cityFilter) {
+          return false;
+        }
+        if (areaFilter && String(r.area || '').trim().toLowerCase() !== areaFilter) {
+          return false;
+        }
+        if (!q) return true;
+        return [r.name, r.contactNo, r.city, r.area, r.remarks]
+          .some((field) => String(field || '').toLowerCase().includes(q));
+      });
+    }
+
+    function renderTable() {
+      const filtered = getFilteredRecords();
+
+      els.recordCount.textContent = filtered.length;
+
+      if (filtered.length === 0) {
+        els.recordsBody.innerHTML =
+          '<tr><td colspan="6" class="empty-state">No records found.</td></tr>';
+        return;
+      }
+
+      els.recordsBody.innerHTML = filtered
+        .map(
+          (r) => `
+          <tr>
+            <td data-label="Name"><strong>${escapeHtml(r.name)}</strong></td>
+            <td data-label="Contact No">${escapeHtml(r.contactNo)}</td>
+            <td data-label="City">${escapeHtml(r.city)}</td>
+            <td data-label="Area">${escapeHtml(r.area)}</td>
+            <td data-label="Remarks">${escapeHtml(r.remarks)}</td>
+            <td data-label="">
+              <div class="row-actions">
+                <button type="button" class="btn-secondary btn-sm" onclick="startEdit('${escapeHtml(r.id)}')">Edit</button>
+                <button type="button" class="btn-danger btn-sm" onclick="deleteRecord('${escapeHtml(r.id)}')">Delete</button>
+              </div>
+            </td>
+          </tr>`
+        )
+        .join('');
+    }
+
+    function resetForm() {
+      els.recordForm.reset();
+      els.recordId.value = '';
+      els.formTitle.textContent = 'Enter New Record';
+      els.btnSubmit.textContent = 'Save Record';
+      els.btnCancel.style.display = 'none';
+      toggleCustomInput(els.newCityInput, false);
+      toggleCustomInput(els.newAreaInput, false);
+      populateAreas();
+    }
+
+    window.startEdit = function (id) {
+      const rec = records.find((r) => r.id === id);
+      if (!rec) return;
+
+      els.recordId.value = rec.id;
+      els.name.value = rec.name;
+      els.contactNo.value = rec.contactNo;
+      populateCities(rec.city);
+      populateAreas(rec.area);
+      els.remarks.value = rec.remarks;
+
+      els.formTitle.textContent = 'Edit Record';
+      els.btnSubmit.textContent = 'Update Record';
+      els.btnCancel.style.display = 'inline-block';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.deleteRecord = async function (id) {
+      const rec = records.find((r) => r.id === id);
+      if (!confirm('Delete record for "' + (rec ? rec.name : id) + '"?')) return;
+
+      try {
+        showToast('Deleting...');
+        await postAction({ action: 'delete', id });
+        records = records.filter((r) => r.id !== id);
+        const currentCity = els.city.value === ADD_NEW_OPTION ? '' : els.city.value;
+        const currentArea = els.area.value === ADD_NEW_OPTION ? '' : els.area.value;
+        populateCities(currentCity);
+        populateAreas(currentArea);
+        populateFilterOptions();
+        renderTable();
+        if (els.recordId.value === id) resetForm();
+        showToast('Record deleted.', 'success');
+      } catch (err) {
+        showToast('Delete failed: ' + err.message, 'error');
+      }
+    };
+
+    function exportExcel() {
+      const filtered = getFilteredRecords();
+      if (filtered.length === 0) {
+        showToast('No records to export.', 'error');
+        return;
+      }
+
+      if (typeof XLSX === 'undefined') {
+        showToast('Excel library failed to load. Check your internet connection.', 'error');
+        return;
+      }
+
+      const rows = filtered.map((r) => ({
+        Name: r.name || '',
+        'Contact No': r.contactNo || '',
+        City: r.city || '',
+        Area: r.area || '',
+        Remarks: r.remarks || ''
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws['!cols'] = [
+        { wch: 24 },
+        { wch: 16 },
+        { wch: 18 },
+        { wch: 20 },
+        { wch: 30 }
+      ];
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Records');
+      XLSX.writeFile(wb, 'directory-report-' + new Date().toISOString().slice(0, 10) + '.xlsx');
+      showToast('Excel report downloaded (' + filtered.length + ' records).', 'success');
+    }
+
+    function exportPdf() {
+      const filtered = getFilteredRecords();
+      if (filtered.length === 0) {
+        showToast('No records to export.', 'error');
+        return;
+      }
+
+      const parts = ['Generated: ' + new Date().toLocaleString()];
+      if (els.filterCity.value) parts.push('City: ' + els.filterCity.value);
+      if (els.filterArea.value) parts.push('Area: ' + els.filterArea.value);
+      if (els.searchInput.value.trim()) parts.push('Search: "' + els.searchInput.value.trim() + '"');
+      els.printMeta.textContent = parts.join(' | ');
+
+      window.print();
+    }
+
+    // Event Listeners
+    els.city.addEventListener('change', () => {
+      toggleCustomInput(els.newCityInput, els.city.value === ADD_NEW_OPTION);
+    });
+    els.area.addEventListener('change', () => {
+      toggleCustomInput(els.newAreaInput, els.area.value === ADD_NEW_OPTION);
+    });
+    els.searchInput.addEventListener('input', renderTable);
+    els.filterCity.addEventListener('change', () => {
+      populateFilterAreas(els.filterCity.value, els.filterArea.value);
+      renderTable();
+    });
+    els.filterArea.addEventListener('change', renderTable);
+    els.btnExportExcel.addEventListener('click', exportExcel);
+    els.btnExportPdf.addEventListener('click', exportPdf);
+    els.btnCancel.addEventListener('click', resetForm);
+    els.btnRefresh.addEventListener('click', loadInitialData);
+
+    els.btnConfig.addEventListener('click', () => {
+      els.scriptUrlInput.value = getScriptUrl();
+      els.setupBanner.classList.toggle('visible');
+    });
+
+    els.btnSaveUrl.addEventListener('click', () => {
+      const val = els.scriptUrlInput.value.trim();
+      if (!val.startsWith('https://script.google.com/')) {
+        showToast('Please enter a valid Google Apps Script URL.', 'error');
+        return;
+      }
+      localStorage.setItem(STORAGE_KEY, val);
+      loadInitialData();
+    });
+
+    function resolveSelectOrCustom(selectEl, inputEl, availableItems, label) {
+      if (selectEl.value !== ADD_NEW_OPTION) {
+        return selectEl.value;
+      }
+      const typed = inputEl.value.trim();
+      if (!typed) {
+        showToast('Please enter a ' + label + ' name.', 'error');
+        inputEl.focus();
+        return null;
+      }
+      const existingMatch = availableItems.find(
+        (item) => item.toLowerCase() === typed.toLowerCase()
+      );
+      return existingMatch || typed;
+    }
+
+    function hasDuplicateRecord(name, city, area, excludeId) {
+      const targetName = String(name || '').trim().toLowerCase();
+      const targetCity = String(city || '').trim().toLowerCase();
+      const targetArea = String(area || '').trim().toLowerCase();
+
+      return records.some((r) => {
+        if (excludeId && r.id === excludeId) return false;
+        return (
+          String(r.name || '').trim().toLowerCase() === targetName &&
+          String(r.city || '').trim().toLowerCase() === targetCity &&
+          String(r.area || '').trim().toLowerCase() === targetArea
+        );
+      });
+    }
+
+    els.recordForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = els.recordId.value;
+
+      const selectedCity = resolveSelectOrCustom(
+        els.city,
+        els.newCityInput,
+        getAvailableCities(),
+        'city'
+      );
+      if (selectedCity === null) return;
+
+      const selectedArea = resolveSelectOrCustom(
+        els.area,
+        els.newAreaInput,
+        getAvailableAreas(),
+        'area'
+      );
+      if (selectedArea === null) return;
+
+      if (hasDuplicateRecord(els.name.value, selectedCity, selectedArea, id || null)) {
+        showToast('Duplicate record: this Name, City, and Area already exists.', 'error');
+        return;
+      }
+
+      const payload = {
+        name: els.name.value,
+        contactNo: els.contactNo.value,
+        city: selectedCity,
+        area: selectedArea,
+        remarks: els.remarks.value
+      };
+
+      els.btnSubmit.disabled = true;
+      try {
+        if (id) {
+          showToast('Updating record...');
+          const res = await postAction({ action: 'update', id, data: payload });
+          const idx = records.findIndex((r) => r.id === id);
+          if (idx !== -1) records[idx] = res.record;
+          showToast('Record updated!', 'success');
+        } else {
+          showToast('Saving record...');
+          const res = await postAction({ action: 'create', data: payload });
+          records.push(res.record);
+          showToast('Record saved!', 'success');
+        }
+        resetForm();
+        populateCities();
+        populateAreas();
+        populateFilterOptions();
+        renderTable();
+      } catch (err) {
+        showToast('Error: ' + err.message, 'error');
+      } finally {
+        els.btnSubmit.disabled = false;
+      }
+    });
+
+    // Initialize on load
+    loadInitialData();
+  </script>
+</body>
+</html>
