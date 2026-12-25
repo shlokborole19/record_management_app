@@ -486,19 +486,8 @@
       </div>
       <div style="display: flex; gap: 8px;">
         <button type="button" class="btn-secondary btn-sm" id="btnRefresh">Refresh Data</button>
-        <button type="button" class="btn-secondary btn-sm" id="btnConfig">API URL</button>
       </div>
     </header>
-
-    <!-- Shown when SCRIPT_URL is not yet configured -->
-    <div class="setup-banner" id="setupBanner">
-      <strong>Connect your Google Apps Script Web App URL</strong>
-      <div class="subtitle">Paste your deployed Apps Script URL below (or hardcode <code>SCRIPT_URL</code> inside <code>index.html</code> before publishing to GitHub Pages).</div>
-      <div class="setup-row">
-        <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
-        <button type="button" class="btn-primary" id="btnSaveUrl">Save &amp; Connect</button>
-      </div>
-    </div>
 
     <!-- Add / Edit Form -->
     <section class="card form-card">
@@ -600,20 +589,14 @@
 
   <div class="status" id="statusToast"></div>
 
+  <script src="config.js"></script>
   <script>
-    // Replace this with your deployed Google Apps Script Web App URL before hosting on GitHub Pages.
-    const DEFAULT_SCRIPT_URL = '';
-    const STORAGE_KEY = 'gas_crud_script_url';
     const ADD_NEW_OPTION = '__ADD_NEW__';
 
     let records = [];
     let cities = [];
 
     const els = {
-      setupBanner: document.getElementById('setupBanner'),
-      scriptUrlInput: document.getElementById('scriptUrlInput'),
-      btnSaveUrl: document.getElementById('btnSaveUrl'),
-      btnConfig: document.getElementById('btnConfig'),
       btnRefresh: document.getElementById('btnRefresh'),
       formTitle: document.getElementById('formTitle'),
       recordForm: document.getElementById('recordForm'),
@@ -639,7 +622,7 @@
     };
 
     function getScriptUrl() {
-      return DEFAULT_SCRIPT_URL || localStorage.getItem(STORAGE_KEY) || '';
+      return (window.APP_CONFIG && window.APP_CONFIG.SCRIPT_URL ? window.APP_CONFIG.SCRIPT_URL : '').trim();
     }
 
     function showToast(msg, type = '') {
@@ -729,13 +712,12 @@
     async function loadInitialData() {
       const url = getScriptUrl();
       if (!url) {
-        els.setupBanner.classList.add('visible');
         els.recordsBody.innerHTML =
-          '<tr><td colspan="6" class="empty-state">Connect your Google Apps Script URL above to load data.</td></tr>';
+          '<tr><td colspan="6" class="empty-state">API URL is not configured. Set <code>SCRIPT_URL</code> in <code>config.js</code>.</td></tr>';
+        showToast('Please set SCRIPT_URL in config.js.', 'error');
         return;
       }
 
-      els.setupBanner.classList.remove('visible');
       els.recordsBody.innerHTML =
         '<tr><td colspan="6" class="empty-state">Loading records &amp; cities...</td></tr>';
 
@@ -991,21 +973,6 @@
     els.btnExportPdf.addEventListener('click', exportPdf);
     els.btnCancel.addEventListener('click', resetForm);
     els.btnRefresh.addEventListener('click', loadInitialData);
-
-    els.btnConfig.addEventListener('click', () => {
-      els.scriptUrlInput.value = getScriptUrl();
-      els.setupBanner.classList.toggle('visible');
-    });
-
-    els.btnSaveUrl.addEventListener('click', () => {
-      const val = els.scriptUrlInput.value.trim();
-      if (!val.startsWith('https://script.google.com/')) {
-        showToast('Please enter a valid Google Apps Script URL.', 'error');
-        return;
-      }
-      localStorage.setItem(STORAGE_KEY, val);
-      loadInitialData();
-    });
 
     function resolveSelectOrCustom(selectEl, inputEl, availableItems, label) {
       if (selectEl.value !== ADD_NEW_OPTION) {

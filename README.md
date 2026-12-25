@@ -18,11 +18,12 @@ A lightweight, 100% free CRUD web application using plain HTML/JS for the fronte
 6. Click **Deploy** and copy the **Web app URL** (`https://script.google.com/macros/s/.../exec`).
 
 ### 2. Connect & Host the Frontend
-1. Open [`index.html`](./index.html) and paste your Web app URL into `DEFAULT_SCRIPT_URL`:
+1. Open [`config.js`](./config.js) and paste your Web app URL into `SCRIPT_URL`:
    ```js
-   const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/YOUR_ID/exec';
+   window.APP_CONFIG = {
+     SCRIPT_URL: 'https://script.google.com/macros/s/YOUR_ID/exec'
+   };
    ```
-   *(Alternatively, you can open `index.html` directly and paste the URL into the setup banner—it saves to `localStorage` for your browser, but hardcoding `DEFAULT_SCRIPT_URL` lets anyone with the link use it immediately.)*
-2. Push `index.html` to a GitHub repository.
+2. Push `index.html` and `config.js` to a GitHub repository.
 3. In your GitHub repo, go to **Settings → Pages**, choose **Deploy from a branch** (`main` / root), and save.
 4. Share your GitHub Pages URL—anyone can now view, add, edit, and delete records.
